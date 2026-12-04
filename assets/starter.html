@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-deck="starter-demo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML Slides Starter</title>
+<style>
+/* =====================================================================
+   HTML slides starter · 单文件、零依赖、可直接双击打开
+   ---------------------------------------------------------------------
+   结构：每页一个 <section class="slide">；讲稿写在该页内部的 <aside class="notes">
+   模式：present  放映（默认，等比缩放到整个窗口）
+         overview 总览（O）
+         review   审阅/编辑（E，纵向排列、显示讲稿、标出溢出）
+         presenter 演讲者窗口（S，独立窗口：当前页 + 下一页 + 讲稿 + 计时）
+   打印：Ctrl/Cmd+P 直接导出 PDF（每页一张，16:9，讲稿不进 PDF）
+   分区：A 主题变量 → B 页面与组件 → C 外壳（模式与打印，不要改）→ D 脚本
+   换品牌：只改 A 段；加组件：只在 B 段追加；C/D 段保持原样
+   ===================================================================== */
+
+/* ---------- A. 主题变量（换品牌只改这里） ---------- */
+:root {
+  --paper: #ffffff;           /* 页面底色 */
+  --ink: #1b1b1b;             /* 正文 */
+  --muted: #6b6b6b;           /* 次要文字、页脚 */
+  --line: #d9d9d9;            /* 分隔线、表格线 */
+  --accent: #2f5d8a;          /* 主色：标题条、强调（换成你们的品牌色） */
+  --accent-soft: #e8eff6;     /* 主色浅底 */
+  --warn-bg: #fff6e0; --warn: #8a5a00;
+  --font-body: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-num: "Helvetica Neue", Arial, sans-serif;   /* 数字用等宽度量更整齐 */
+}
+
+/* ---------- B. 页面与组件 ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); color: var(--ink); }
+
+/* 页面画布：固定 1280×720 逻辑像素，所有版式都按这个尺寸写 */
+.slide {
+  width: 1280px; height: 720px;
+  position: relative; overflow: hidden;      /* 超出即裁切——审阅模式会标出来 */
+  background: var(--paper);
+  display: flex; flex-direction: column;
+  padding: 40px 60px 48px;
+}
+
+.slide-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+.slide-header h2 { font-size: 30px; font-weight: 700; line-height: 1.3; letter-spacing: .3px; }
+.slide-header .kicker { font-size: 13px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.rule { height: 3px; background: var(--accent); margin: 6px 0 18px; }
+.content { flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.6; }
+.content.dense { font-size: 15px; line-height: 1.5; }      /* 密度档位：按页加 class，不用 JS 自动缩放 */
+.content.denser { font-size: 13.5px; line-height: 1.45; }
+.slide-footer {
+  position: absolute; left: 60px; right: 60px; bottom: 16px;
+  display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+}
+.slide-footer .pg::before { content: counter(slide); }      /* 页码 = CSS 计数器 */
+
+/* 封面 / 章节页 */
+.slide.cover, .slide.divider { justify-content: center; }
+.cover h1 { font-size: 56px; font-weight: 800; line-height: 1.3; margin-bottom: 20px; }
+.cover .sub { font-size: 22px; color: var(--muted); line-height: 1.8; }
+.divider .num { font-size: 72px; font-weight: 800; color: var(--accent); font-family: var(--font-num); }
+.divider .name { font-size: 40px; font-weight: 700; margin-top: 4px; }
+
+/* 常用组件 */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.points { list-style: none; }
+.points > li { padding-left: 22px; position: relative; margin-bottom: 12px; }
+.points > li::before { content: ""; position: absolute; left: 0; top: .62em; width: 10px; height: 10px; background: var(--accent); }
+.points b { font-weight: 700; }
+.callout { background: var(--accent-soft); border-left: 5px solid var(--accent); padding: 12px 16px; margin-top: 14px; font-size: 15.5px; line-height: 1.6; }
+.callout .label { font-weight: 700; color: var(--accent); margin-right: 6px; }
+.warn { background: var(--warn-bg); border-left: 5px solid var(--warn); padding: 12px 16px; font-size: 15px; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { background: var(--accent); color: #fff; padding: 8px 12px; text-align: left; font-weight: 600; }
+.table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table tbody tr:nth-child(even) { background: #f6f7f9; }
+.table .num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.stat { text-align: center; padding: 16px 8px; background: #f6f7f9; border-top: 3px solid var(--accent); }
+.stat .v { font-size: 34px; font-weight: 800; color: var(--accent); font-family: var(--font-num); }
+.stat .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.bars { display: grid; gap: 8px; margin-top: 8px; }
+.bar { display: grid; grid-template-columns: 120px 1fr 70px; align-items: center; gap: 10px; font-size: 14px; }
+.bar .track { display: block; height: 18px; background: #eee; }     /* 必须是块级：行内元素的宽高不生效 */
+.bar .fill { display: block; height: 100%; background: var(--accent); }
+.bar .val { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+kbd { font: 13px/1 ui-monospace, Menlo, Consolas, monospace; background: #f1f1f1; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 2px 7px; }
+.small { font-size: 13px; color: var(--muted); }
+
+/* ---------- C. 外壳：模式、HUD、演讲者窗口、打印（不要改） ---------- */
+/* @shell-css-start  —— 此段与 D 段脚本、HUD 骨架一起构成「外壳」，可整体移植到任何 deck */
+.slide { counter-increment: slide; }          /* 页码自动：页脚 .pg 用 counter(slide) */
+.slide[hidden] { display: none !important; }  /* 加 hidden 属性即隐藏整页（放映与 PDF 都跳过，页码不计） */
+aside.notes { display: none; }                /* 讲稿永远不在放映画面出现 */
+html, body { height: 100%; }
+body { background: #121212; overflow: hidden; }
+.deck {
+  position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+  transform: translate(-50%, -50%) scale(var(--k, 1)); transform-origin: center center;
+  background: var(--paper); box-shadow: 0 0 60px rgba(0,0,0,.5);
+}
+/* 未执行脚本（或脚本失败）时：退化为纵向排列，内容至少可读 */
+body:not([data-mode]) { overflow: auto; }
+body:not([data-mode]) .deck { position: static; transform: none; width: 1280px; height: auto; margin: 0 auto; }
+body:not([data-mode]) .slide { margin: 24px auto; }
+
+/* 放映 / 演讲者：同一时刻只显示当前页。
+   非当前页用 visibility:hidden 而不是 display:none —— display:none 的元素不参与 CSS 计数器，页码会全变成 1 */
+body:is([data-mode=present], [data-mode=presenter]) .deck .slide { position: absolute; inset: 0; visibility: hidden; }
+body:is([data-mode=present], [data-mode=presenter]) .deck .slide.active { visibility: visible; }
+
+/* 总览：缩略图平铺，点击跳转 */
+body[data-mode=overview] { overflow: auto; }
+body[data-mode=overview] .deck {
+  position: static; transform: none; width: auto; height: auto; background: none; box-shadow: none;
+  display: flex; flex-wrap: wrap; gap: 20px; padding: 64px 28px 40px; justify-content: center;
+}
+body[data-mode=overview] .deck .slide { zoom: .25; cursor: pointer; outline: 8px solid #444; }
+body[data-mode=overview] .deck .slide:hover { outline-color: #888; }
+body[data-mode=overview] .deck .slide.active { outline-color: var(--accent); }
+body[data-mode=overview] .deck .slide::after {
+  content: counter(slide); position: absolute; right: 0; bottom: 0; z-index: 9;
+  background: rgba(0,0,0,.72); color: #fff; font: 40px/1.4 var(--font-num); padding: 0 20px;
+}
+
+/* 审阅：纵向排列，页面下方显示该页讲稿；可开启编辑 */
+body[data-mode=review] { overflow: auto; background: #2a2a2a; }
+body[data-mode=review] .deck { position: static; transform: none; width: 1280px; height: auto; margin: 0 auto; padding: 60px 0 40px; background: none; box-shadow: none; }
+body[data-mode=review] .deck .slide { margin: 0 auto; box-shadow: 0 2px 16px rgba(0,0,0,.45); }
+body[data-mode=review] .deck .slide.active { outline: 3px solid var(--accent); }
+body[data-mode=review] .deck > aside.notes {
+  display: block; width: 1280px; margin: 0 auto 32px; padding: 14px 22px;
+  background: #f4efe3; color: #333; font-size: 15px; line-height: 1.75; border-left: 5px solid var(--accent);
+}
+body[data-mode=review] .deck > aside.notes:empty::before { content: "（本页无讲稿）"; color: #999; }
+body[data-mode=review] .deck > .slide + .slide { margin-top: 32px; }      /* 无讲稿的页之间也留出间距 */
+body[data-mode=review] .deck > aside.notes::before { content: "讲稿"; display: block; font-size: 11px; letter-spacing: 2px; color: var(--accent); margin-bottom: 4px; }
+body.editing .deck .slide, body.editing .deck > aside.notes { outline: 2px dashed #e0a040; }
+.badge { position: absolute; top: 8px; right: 8px; z-index: 9; background: #c0392b; color: #fff; font: 600 13px/1.6 var(--font-body); padding: 2px 10px; border-radius: 4px; pointer-events: none; }
+
+/* HUD：右上角小按钮，淡显 */
+#hud { position: fixed; right: 14px; top: 12px; z-index: 50; display: flex; gap: 8px; opacity: .4; transition: opacity .25s; }
+#hud:hover { opacity: 1; }
+#hud button, .pbtn {
+  background: rgba(255,255,255,.08); color: #ddd; border: 1px solid rgba(255,255,255,.2); border-radius: 6px;
+  padding: 5px 11px; font: 12px var(--font-body); cursor: pointer;
+}
+#hud button:hover, .pbtn:hover { background: rgba(255,255,255,.2); color: #fff; }
+#hud button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--accent); z-index: 50; transition: width .25s; }
+#pageind { position: fixed; left: 14px; bottom: 10px; z-index: 50; font: 12px var(--font-num); color: #888; }
+#toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 90; background: #222; color: #fff; padding: 8px 16px; border-radius: 6px; font: 14px var(--font-body); display: none; }
+#toast.show { display: block; }
+#help { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.8); display: none; align-items: center; justify-content: center; }
+#help.show { display: flex; }
+#help .card { background: #1e1e1e; color: #eee; border: 1px solid #333; border-radius: 12px; padding: 28px 36px; max-width: 620px; font: 15px/2.1 var(--font-body); }
+#help h3 { font-size: 18px; margin-bottom: 10px; }
+#help kbd { background: #333; color: #fff; border-color: #555; }
+body[data-mode=presenter] #hud, body[data-mode=presenter] #progress, body[data-mode=presenter] #pageind { display: none; }
+
+/* 演讲者窗口：左 = 当前页（实时）；右 = 下一页 + 计时 + 讲稿 */
+#presenter { display: none; }
+body[data-mode=presenter] { background: #161616; color: #eee; }
+body[data-mode=presenter] #presenter {
+  display: grid; position: fixed; inset: 0; grid-template-columns: 1fr 400px; grid-template-rows: 1fr auto;
+  gap: 12px; padding: 12px; font-family: var(--font-body);
+}
+#p-cur { position: relative; background: #000; border-radius: 6px; overflow: hidden; }
+body[data-mode=presenter] .deck { box-shadow: none; }      /* 舞台本体挂在 #p-cur 内，由脚本缩放 */
+#p-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#p-next { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; flex: none; }
+#p-next .slide { zoom: var(--kn, .3); position: relative; display: flex; visibility: visible; counter-increment: none; }
+#p-next .pg::before { content: attr(data-pg); }      /* 预览副本不参与计数，页码由脚本写入 */
+#p-next .p-end { color: #777; font-size: 14px; padding: 20px; }
+#p-next-label { position: absolute; left: 8px; top: 6px; z-index: 5; font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 8px; border-radius: 8px; }
+#p-time { display: flex; align-items: baseline; gap: 16px; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+#p-timer { font-size: 34px; font-weight: 700; cursor: pointer; }
+#p-clock { font-size: 18px; color: #aaa; margin-left: auto; }
+#p-notes { flex: 1; min-height: 0; overflow-y: auto; background: #0f0f0f; border: 1px solid #333; border-radius: 8px; padding: 16px 20px; font-size: 19px; line-height: 1.8; color: #f2f2f2; }
+#p-notes p { margin-bottom: 10px; }
+#p-notes:empty::before { content: "（本页无讲稿）"; color: #666; }
+#p-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #bbb; }
+#p-pos { font: 700 20px var(--font-num); color: #fff; }
+#p-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#p-status { font-size: 12px; color: #7ed07e; }
+#p-status.off { color: #e06060; }
+
+/* 打印：还原为纵向流，每页一张；只加覆盖层，不删任何 CSS */
+@media print {
+  @page { size: 338.667mm 190.5mm; margin: 0; }   /* = 1280×720 px @96dpi，与画布严格一致 */
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .deck { position: static !important; transform: none !important; width: 1280px; height: auto; margin: 0; padding: 0; box-shadow: none; display: block; }
+  .deck .slide { display: flex !important; visibility: visible !important; position: relative !important; inset: auto !important; margin: 0 !important; box-shadow: none; outline: none; zoom: 1; break-after: page; page-break-after: always; }
+  .deck .slide[hidden] { display: none !important; }
+  .deck .slide::after { display: none; }
+  aside.notes, #hud, #progress, #pageind, #help, #toast, #presenter, .badge, [data-rt] { display: none !important; }
+  * { animation: none !important; transition: none !important; }
+}
+/* @shell-css-end */
+</style>
+</head>
+<body>
+
+<!-- @shell-dom-start -->
+<div id="hud">
+  <button data-act="overview" title="总览 (O)">总览</button>
+  <button data-act="presenter" title="演讲者窗口 (S)">演讲者</button>
+  <button data-act="review" title="审阅 / 编辑 (E)">审阅</button>
+  <button data-act="print" title="导出 PDF (Ctrl/Cmd+P)">PDF</button>
+  <button data-act="help" title="快捷键 (?)">?</button>
+</div>
+<div id="progress"></div>
+<div id="pageind"></div>
+<div id="toast"></div>
+<div id="help"><div class="card">
+  <h3>快捷键</h3>
+  <div><kbd>→</kbd> <kbd>空格</kbd> <kbd>PgDn</kbd> 下一页 &nbsp; <kbd>←</kbd> <kbd>PgUp</kbd> 上一页 &nbsp; <kbd>Home</kbd>/<kbd>End</kbd> 首页/末页</div>
+  <div>数字 + <kbd>Enter</kbd> 跳页 &nbsp; <kbd>O</kbd> 总览 &nbsp; <kbd>F</kbd> 全屏 &nbsp; <kbd>S</kbd> 演讲者窗口</div>
+  <div><kbd>E</kbd> 审阅模式（纵向排列 + 讲稿 + 溢出提示） &nbsp; <kbd>Ctrl/⌘+E</kbd> 开/关编辑 &nbsp; <kbd>Ctrl/⌘+S</kbd> 下载修改后的 HTML</div>
+  <div><kbd>Ctrl/⌘+P</kbd> 导出 PDF（选「另存为 PDF」，不勾页眉页脚） &nbsp; <kbd>Esc</kbd> 返回放映</div>
+  <div class="small" style="color:#999">投屏 / 会议共享：共享「放映窗口」，演讲者窗口留在自己屏幕上。</div>
+</div></div>
+
+<!-- 演讲者窗口的骨架：放映窗口里始终隐藏 -->
+<div id="presenter">
+  <div id="p-cur"></div>
+  <div id="p-side">
+    <div id="p-next"><span id="p-next-label">下一页</span></div>
+    <div id="p-time"><span id="p-timer" title="点击归零">00:00</span><span id="p-clock"></span></div>
+    <div id="p-notes"></div>
+  </div>
+  <div id="p-bar">
+    <button class="pbtn" data-act="prev">◀</button>
+    <button class="pbtn" data-act="next">▶</button>
+    <span id="p-pos"></span><span id="p-title"></span><span id="p-status" class="off">未连接放映窗口</span>
+  </div>
+</div>
+
+<!-- @shell-dom-end -->
+
+<!-- ======================= 正文从这里开始：每页一个 section ======================= -->
+<div class="deck">
+
+<!-- 封面 -->
+<section class="slide cover">
+  <h1>HTML Slides Starter</h1>
+  <div class="sub">单文件 · 零依赖 · 讲稿只有你看得见<br>把这份文件复制一份，改 A 段变量与正文即可</div>
+  <aside class="notes">
+    <p>这是封面的讲稿。按 S 打开演讲者窗口后，这段文字只出现在你的屏幕上。</p>
+    <p>讲稿支持简单的 HTML：段落、加粗、列表。</p>
+  </aside>
+</section>
+
+<!-- 用法 -->
+<section class="slide">
+  <div class="slide-header"><h2>三个窗口模式，一个文件</h2><span class="kicker">用法</span></div>
+  <div class="rule"></div>
+  <div class="content">
+    <div class="grid-2">
+      <div>
+        <ul class="points">
+          <li><b>放映</b>（默认）：等比缩放到整个窗口；<kbd>F</kbd> 全屏；<kbd>→</kbd>/<kbd>←</kbd> 翻页；地址栏 <code>#12</code> 直达第 12 页。</li>
+          <li><b>演讲者窗口</b>（<kbd>S</kbd>）：弹出独立窗口，显示当前页、下一页、讲稿和计时；两个窗口任一翻页，另一边同步。</li>
+          <li><b>审阅 / 编辑</b>（<kbd>E</kbd>）：所有页纵向排列，讲稿显示在每页下方，超出画布的页会被标红；<kbd>Ctrl/⌘+E</kbd> 开启就地编辑，<kbd>Ctrl/⌘+S</kbd> 下载干净的 HTML。</li>
+          <li><b>总览</b>（<kbd>O</kbd>）：缩略图平铺，点击跳转。</li>
+        </ul>
+      </div>
+      <div>
+        <div class="callout"><span class="label">投屏 / 腾讯会议</span>按 <kbd>S</kbd> 打开演讲者窗口后，把<b>放映窗口</b>拖到外接屏并按 <kbd>F</kbd>；线上会议只共享「放映窗口」这一个窗口，而不是整个屏幕。观众看不到讲稿。</div>
+        <div class="callout"><span class="label">导出 PDF</span><kbd>Ctrl/⌘+P</kbd>，目标「另存为 PDF」，边距无、不勾选页眉页脚、勾选背景图形。页面尺寸由 <code>@page</code> 固定为 16:9，讲稿不会进入 PDF。</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+  <aside class="notes">
+    <p>这一页讲三种模式。先演示 S 打开演讲者窗口，再演示在演讲者窗口里按右键，放映窗口跟着翻页。</p>
+    <p>提醒：线上会议共享「窗口」而不是「屏幕」。</p>
+  </aside>
+</section>
+
+<!-- 版式规则 -->
+<section class="slide">
+  <div class="slide-header"><h2>画布固定 1280×720，超出即裁切，所以要有溢出检查</h2><span class="kicker">版式</span></div>
+  <div class="rule"></div>
+  <div class="content">
+    <div class="grid-2">
+      <div>
+        <ul class="points">
+          <li><b>所有版式按 1280×720 逻辑像素写</b>，放映时整页等比缩放，和投影分辨率无关。</li>
+          <li><b>内容区 <code>.content</code> 是 <code>overflow: hidden</code></b>：多出来的内容不会报错，会直接消失。审阅模式（<kbd>E</kbd>）会在页角标出「纵向溢出 N px」。</li>
+          <li><b>密度靠 class，不靠脚本</b>：内容多的页给 <code>.content</code> 加 <code>dense</code> 或 <code>denser</code>，可预测、可打印、可 diff。</li>
+          <li><b>标题一行</b>：标题换行会把正文往下顶；审阅模式同样会提示「标题 2 行」。</li>
+          <li><b>页码不手写</b>：<code>.pg</code> 由 CSS 计数器填充，插页删页自动重排；加 <code>hidden</code> 属性的页不计数。</li>
+        </ul>
+      </div>
+      <div>
+        <div class="warn"><b>两个只有浏览器才能发现的问题</b><br>① 行内元素（span）设置宽高不生效，条形图会整条消失；② DOM 存在不等于渲染正确。新组件必须截图看一眼，静态检查替代不了。</div>
+        <div class="callout" style="margin-top:14px"><span class="label">字体</span>HTML 用系统字体栈，不同机器度量略有差异；需要逐像素一致时，分发 PDF 而不是 HTML。</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+  <aside class="notes"><p>讲清楚「裁切是静默的」这件事：没有报错、没有滚动条，只是下半页不见了。所以每次改完内容都要在审阅模式里扫一遍。</p></aside>
+</section>
+
+<!-- 表格示例 -->
+<section class="slide">
+  <div class="slide-header"><h2>表格是高信息密度页面的主要载体</h2><span class="kicker">组件 · 表格</span></div>
+  <div class="rule"></div>
+  <div class="content dense">
+    <table class="table">
+      <thead><tr><th>做法</th><th>放映时</th><th>投屏 / 线上共享</th><th>编辑体验</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr><td>讲稿与页面同一窗口，按键显示面板</td><td class="num">方便</td><td>观众同样看到讲稿</td><td>讲稿与页面同文件，好改</td><td>❌ 不可用于正式放映</td></tr>
+        <tr><td>讲稿单独一个文件，另开控制台读取</td><td class="num">需本地服务器</td><td>安全</td><td>两个文件按页码对应，插页就错位</td><td>⚠️ 可用但脆弱</td></tr>
+        <tr><td><b>讲稿写在页内 aside，独立演讲者窗口读取</b></td><td class="num">双击即用</td><td>安全，只共享放映窗口</td><td>页与讲稿一起移动，不会错位</td><td>✅ 本文件采用</td></tr>
+      </tbody>
+    </table>
+    <div class="grid-3" style="margin-top:18px">
+      <div class="stat"><div class="v">0 px</div><div class="k">交付前每页溢出标准</div></div>
+      <div class="stat"><div class="v">1 行</div><div class="k">标题高度上限</div></div>
+      <div class="stat"><div class="v">16:9</div><div class="k">PDF 页面尺寸 = 画布尺寸</div></div>
+    </div>
+    <div class="callout"><span class="label">写法</span>数字右对齐并使用等宽数字（<code>font-variant-numeric: tabular-nums</code>）；表内数字写全，不用 k/M 缩写。</div>
+  </div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+  <aside class="notes"><p>表格第三行就是本文件的做法。重点说「页与讲稿一起移动」：以前讲稿单独成文件，插一页之后后面全部对不上，演讲者窗口就把它彻底解决了。</p></aside>
+</section>
+
+<!-- 图表示例 -->
+<section class="slide">
+  <div class="slide-header"><h2>简单图表用 CSS 画，不引入图表库</h2><span class="kicker">组件 · 条形</span></div>
+  <div class="rule"></div>
+  <div class="content">
+    <div class="grid-2">
+      <div>
+        <div class="bars">
+          <div class="bar"><span>放映窗口</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val">100%</span></div>
+          <div class="bar"><span>演讲者窗口</span><span class="track"><span class="fill" style="width:62%"></span></span><span class="val">62%</span></div>
+          <div class="bar"><span>审阅模式</span><span class="track"><span class="fill" style="width:38%"></span></span><span class="val">38%</span></div>
+          <div class="bar"><span>总览</span><span class="track"><span class="fill" style="width:21%"></span></span><span class="val">21%</span></div>
+        </div>
+        <p class="small" style="margin-top:12px">示意数据。条形的 track / fill 必须是块级元素（本文件已在 CSS 里写死 display:block）。</p>
+      </div>
+      <div>
+        <ul class="points">
+          <li><b>纯 CSS 条形</b>：宽度 = 数值百分比，可打印、可编辑、无依赖。</li>
+          <li><b>SVG</b>：需要折线、散点时用内联 SVG；文字标签要检查是否越出 viewBox、是否互相压盖。</li>
+          <li><b>动画</b>：放映可以有，打印样式里已统一关闭，避免 PDF 抓到半途状态。</li>
+          <li><b>外部图表库</b>：多一个网络依赖、多一种打印失败方式；除非确有必要，不用。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+  <aside class="notes"><p>这页可以快速带过。如果有人问图表库，回答是：需要交互再说，静态图优先 CSS 与内联 SVG。</p></aside>
+</section>
+
+<!-- 章节页 -->
+<section class="slide divider">
+  <div class="num">02</div>
+  <div class="name">章节页示例</div>
+  <aside class="notes"><p>章节页也可以有讲稿，用来做过渡串词。</p></aside>
+</section>
+
+<!-- 隐藏页示例：加了 hidden，放映、总览、PDF 都不出现，页码也不计 -->
+<section class="slide" hidden>
+  <div class="slide-header"><h2>这一页被 hidden 隐藏了</h2></div>
+  <div class="rule"></div>
+  <div class="content"><p>需要临时下线某一页时，不要删，加 <code>hidden</code> 属性即可；恢复时去掉。</p></div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+</section>
+
+<!-- 结尾 -->
+<section class="slide">
+  <div class="slide-header"><h2>交付前检查清单</h2><span class="kicker">收尾</span></div>
+  <div class="rule"></div>
+  <div class="content">
+    <div class="grid-2">
+      <ul class="points">
+        <li>审阅模式（<kbd>E</kbd>）逐页扫一遍：没有红色角标（溢出 / 标题两行 / 缺讲稿）。</li>
+        <li>按 <kbd>S</kbd> 实际开一次演讲者窗口，两边各翻几页确认同步。</li>
+        <li>导出一次 PDF，核对页数等于可见页数，首尾无空白页。</li>
+        <li>用将要放映的那台电脑和浏览器打开一次（字体、视频、弹窗许可）。</li>
+      </ul>
+      <ul class="points">
+        <li>线上会议：提前测试「共享窗口」而不是「共享屏幕」。</li>
+        <li>外接屏：系统设为「扩展」而非「镜像」，放映窗口拖过去再按 <kbd>F</kbd>。</li>
+        <li>文件单独可用：不依赖本地服务器、CDN 字体或外链脚本。</li>
+        <li>把这份文件和 <code>check-deck.js</code> 一起交给接手的人。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-footer"><span>HTML Slides Starter</span><span class="pg"></span></div>
+  <aside class="notes"><p>最后强调一次：演讲者窗口开着的时候，只共享放映窗口。</p></aside>
+</section>
+
+</div>
+<!-- ======================= 正文到此结束 ======================= -->
+
+<script>
+/* ---------- D. 外壳脚本（不要改；要改行为请整段替换） ---------- */
+/* @shell-js-start */
+(function () {
+  'use strict';
+  const W = 1280, H = 720;
+  const ID = document.documentElement.dataset.deck || document.title || 'deck';
+  const body = document.body, deck = document.querySelector('.deck');
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const isPresenter = location.hash === '#presenter';
+  let slides = [], cur = 0, mode = '', typed = '', peer = null, bc = null, editing = false, dirty = false;
+
+  function collect() { slides = $$('.deck > .slide').filter(s => !s.hidden); }
+  const clamp = n => Math.max(0, Math.min(slides.length - 1, n | 0));
+  const titleOf = s => (($('h2', s) || $('h1', s) || $('.name', s) || { textContent: '' }).textContent).trim();
+  const notesOf = s => { const a = s.nextElementSibling && s.nextElementSibling.matches('aside.notes') ? s.nextElementSibling : $(':scope > aside.notes', s); return a ? a.innerHTML : ''; };
+
+  /* ---- 讲稿在审阅模式移到页外显示，其余模式移回页内（移动而非复制，保证保存时结构不变） ---- */
+  function notesOut() { $$('.deck > .slide').forEach(s => { const a = $(':scope > aside.notes', s); if (a) { a._ref = a.nextSibling; s.after(a); } }); }
+  function notesIn() { $$('.deck > aside.notes').forEach(a => { const s = a.previousElementSibling; if (s && s.classList.contains('slide')) s.insertBefore(a, a._ref && a._ref.parentNode === s ? a._ref : null); }); }
+
+  /* ---- 缩放：放映按窗口，演讲者按左侧面板 ---- */
+  function fit() {
+    const box = mode === 'presenter' ? $('#p-cur') : { clientWidth: innerWidth, clientHeight: innerHeight };
+    deck.style.setProperty('--k', Math.min(box.clientWidth / W, box.clientHeight / H));
+    const nx = $('#p-next'); if (nx) nx.style.setProperty('--kn', nx.clientWidth / W);
+  }
+
+  function setMode(m) {
+    if (editing) setEdit(false);
+    if (m === 'review') notesOut(); else notesIn();
+    mode = m; body.dataset.mode = m;
+    $$('#hud button').forEach(b => b.classList.toggle('on', b.dataset.act === m));
+    if (m === 'presenter') $('#p-cur').appendChild(deck);
+    fit(); show(cur, { silent: true, scroll: true });
+    if (m === 'review') probe();
+    if (m !== 'review') $$('.badge[data-rt]').forEach(b => b.remove());
+  }
+
+  function show(n, o) {
+    o = o || {};
+    cur = clamp(n);
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    $('#progress').style.width = (slides.length > 1 ? cur / (slides.length - 1) * 100 : 100) + '%';
+    $('#pageind').textContent = (cur + 1) + ' / ' + slides.length;
+    if (!isPresenter && history.replaceState) history.replaceState(null, '', '#' + (cur + 1));
+    if ((mode === 'review' || mode === 'overview') && o.scroll !== false) slides[cur].scrollIntoView({ block: 'center', behavior: o.smooth ? 'smooth' : 'auto' });
+    if (mode === 'presenter') renderPresenter();
+    if (!o.silent) send({ type: 'goto', i: cur });
+  }
+  const next = () => show(cur + 1, { smooth: true }), prev = () => show(cur - 1, { smooth: true });
+
+  /* ---- 双窗口同步：postMessage（file:// 也可用）+ BroadcastChannel（http 同源时额外可用） ---- */
+  try { bc = new BroadcastChannel('deck:' + ID); bc.onmessage = e => onMsg(e.data, null); } catch (e) {}
+  function send(msg) {
+    msg.ch = ID; msg.from = isPresenter ? 'presenter' : 'display';
+    try { if (peer && !peer.closed) peer.postMessage(msg, '*'); } catch (e) {}
+    try { if (bc) bc.postMessage(msg); } catch (e) {}
+  }
+  function onMsg(m, src) {
+    if (!m || m.ch !== ID || m.from === (isPresenter ? 'presenter' : 'display')) return;
+    if (src && src !== window) peer = src;
+    if (m.type === 'hello') { setStatus(true); send({ type: 'goto', i: cur }); }
+    else if (m.type === 'goto') { setStatus(true); if (m.i !== cur) show(m.i, { silent: true, smooth: true }); else if (mode === 'presenter') renderPresenter(); }
+    else if (m.type === 'bye') setStatus(false);
+  }
+  window.addEventListener('message', e => onMsg(e.data, e.source));
+  window.addEventListener('beforeunload', () => send({ type: 'bye' }));
+  function setStatus(on) { const s = $('#p-status'); if (!s) return; s.textContent = on ? '已连接放映窗口' : '未连接放映窗口'; s.classList.toggle('off', !on); }
+
+  function openPresenter() {
+    if (isPresenter) return;
+    const url = location.href.split('#')[0] + '#presenter';
+    const w = window.open(url, 'presenter-' + ID, 'popup=yes,width=1240,height=760');
+    if (!w) { toast('浏览器拦截了弹窗：请允许本页面打开弹出窗口后再按 S'); return; }
+    peer = w;
+    toast('演讲者窗口已打开；会议里只共享本窗口');
+  }
+
+  /* ---- 演讲者窗口内容 ---- */
+  let t0 = Date.now();
+  function renderPresenter() {
+    const nxt = slides[cur + 1], box = $('#p-next');
+    $$(':scope > .slide, :scope > .p-end', box).forEach(e => e.remove());
+    if (nxt) {
+      const c = nxt.cloneNode(true);
+      c.classList.remove('active'); c.removeAttribute('hidden');
+      $$('[id]', c).forEach(e => e.removeAttribute('id'));
+      $$('aside.notes', c).forEach(e => e.remove());
+      $$('video, audio', c).forEach(v => { v.removeAttribute('autoplay'); v.muted = true; });
+      $$('.pg', c).forEach(e => e.dataset.pg = String(cur + 2));
+      box.appendChild(c);
+    } else { const d = document.createElement('div'); d.className = 'p-end'; d.textContent = '— 已是最后一页 —'; box.appendChild(d); }
+    $('#p-notes').innerHTML = notesOf(slides[cur]);
+    $('#p-pos').textContent = (cur + 1) + ' / ' + slides.length;
+    $('#p-title').textContent = titleOf(slides[cur]) + (nxt ? '　→ 下一页：' + titleOf(nxt) : '');
+  }
+  function tick() {
+    if (mode !== 'presenter') return;
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $('#p-timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    $('#p-clock').textContent = new Date().toTimeString().slice(0, 5);
+  }
+  setInterval(tick, 500);
+
+  /* ---- 审阅模式探针：溢出 / 标题行数 / 缺讲稿（只做提示，不改版面） ---- */
+  function probe() {
+    $$('.badge[data-rt]').forEach(b => b.remove());
+    slides.forEach((s, i) => {
+      const c = $('.content', s) || s, msgs = [];
+      const oy = c.scrollHeight - c.clientHeight, ox = s.scrollWidth - s.clientWidth;
+      if (oy > 0) msgs.push('纵向溢出 ' + oy + 'px');
+      if (ox > 0) msgs.push('横向溢出 ' + ox + 'px');
+      const h2 = $('h2', s);
+      if (h2) { const lh = parseFloat(getComputedStyle(h2).lineHeight) || parseFloat(getComputedStyle(h2).fontSize) * 1.3; const lines = Math.round(h2.getBoundingClientRect().height / lh); if (lines > 1) msgs.push('标题 ' + lines + ' 行'); }
+      if (!notesOf(s).trim()) msgs.push('无讲稿');
+      if (msgs.length) { const b = document.createElement('div'); b.className = 'badge'; b.dataset.rt = '1'; b.textContent = '第 ' + (i + 1) + ' 页 · ' + msgs.join(' · '); s.appendChild(b); }
+    });
+  }
+  window.deckProbe = function () {       /* 供自动化检查脚本调用 */
+    const was = mode; if (mode !== 'review') setMode('review');
+    const out = slides.map((s, i) => { const c = $('.content', s) || s; return { page: i + 1, title: titleOf(s), overflowY: c.scrollHeight - c.clientHeight, overflowX: s.scrollWidth - s.clientWidth, hasNotes: !!notesOf(s).trim() }; });
+    if (was !== 'review') setMode(was || 'present');
+    return out;
+  };
+
+  /* ---- 编辑与保存：保存前移除一切运行时产物，得到与源文件同构的 HTML ---- */
+  function setEdit(on) {
+    if (on && mode !== 'review') setMode('review');
+    editing = on; body.classList.toggle('editing', on);
+    deck.contentEditable = on ? 'true' : 'false';
+    if (!on) deck.removeAttribute('contenteditable');
+    toast(on ? '编辑已开启：直接点文字修改，Ctrl/⌘+S 下载' : '编辑已关闭');
+  }
+  function cleanHTML() {
+    notesIn();
+    const root = document.documentElement.cloneNode(true);
+    $$('[data-rt]', root).forEach(e => e.remove());
+    const b = $('body', root); b.removeAttribute('data-mode'); b.classList.remove('editing'); if (!b.getAttribute('class')) b.removeAttribute('class');
+    const d = $('.deck', root); d.removeAttribute('style'); d.removeAttribute('contenteditable');
+    $$('.slide', root).forEach(s => { s.classList.remove('active'); if (!s.getAttribute('class')) s.removeAttribute('class'); });
+    const nx = $('#p-next', root); if (nx) $$(':scope > .slide, :scope > .p-end', nx).forEach(e => e.remove());
+    ['#p-notes', '#p-pos', '#p-title', '#p-timer', '#p-clock', '#pageind'].forEach(sel => { const e = $(sel, root); if (e) e.innerHTML = sel === '#p-timer' ? '00:00' : ''; });
+    const pr = $('#progress', root); if (pr) pr.removeAttribute('style');
+    if (nx) nx.removeAttribute('style');
+    const ps = $('#p-status', root); if (ps) { ps.textContent = '未连接放映窗口'; ps.className = 'off'; }
+    const pc = $('#p-cur', root), dk = $('.deck', root); if (pc && dk && pc.contains(dk)) { pc.parentNode.parentNode.insertBefore(dk, $('script', root)); pc.innerHTML = ''; }
+    $('#help', root).classList.remove('show'); $('#toast', root).className = ''; $('#toast', root).textContent = '';
+    $$('#hud button', root).forEach(x => x.classList.remove('on'));
+    $$('[class=""]', root).forEach(x => x.removeAttribute('class'));
+    if (mode === 'review') notesOut();
+    return '<!DOCTYPE html>\n' + root.outerHTML + '\n';
+  }
+  function save() {
+    const html = cleanHTML();
+    const name = decodeURIComponent((location.pathname.split('/').pop() || 'slides.html'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    dirty = false; toast('已下载 ' + name + '：用它覆盖原文件即可');
+  }
+  deck.addEventListener('input', () => { dirty = true; });
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---- 其它 ---- */
+  let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+  function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+  function doPrint() { const was = mode; if (mode !== 'present') setMode('present'); setTimeout(() => { window.print(); if (was !== mode) setMode(was); }, 60); }
+
+  document.addEventListener('keydown', e => {
+    const t = e.target, k = e.key, meta = e.metaKey || e.ctrlKey;
+    if (meta && !e.altKey && !e.shiftKey && (k === 'e' || k === 'E')) { e.preventDefault(); setEdit(!editing); return; }
+    if (meta && !e.altKey && (k === 's' || k === 'S') && editing) { e.preventDefault(); save(); return; }
+    if (editing || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (meta || e.altKey) return;
+    if (/^[0-9]$/.test(k)) { typed += k; return; }
+    if (k === 'Enter') { if (typed) { show(parseInt(typed, 10) - 1); typed = ''; } return; }
+    typed = '';
+    const inStack = mode === 'review';
+    if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !inStack) || (k === 'ArrowDown' && !inStack)) { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || (k === 'ArrowUp' && !inStack)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); show(0); }
+    else if (k === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (k === 'o' || k === 'O') { if (!isPresenter) setMode(mode === 'overview' ? 'present' : 'overview'); }
+    else if (k === 'e' || k === 'E') { if (!isPresenter) setMode(mode === 'review' ? 'present' : 'review'); }
+    else if (k === 's' || k === 'S') { openPresenter(); }
+    else if (k === 'f' || k === 'F') { toggleFull(); }
+    else if (k === '?' || k === '/') { $('#help').classList.toggle('show'); }
+    else if (k === 'Escape') { if ($('#help').classList.contains('show')) $('#help').classList.remove('show'); else if (!isPresenter && mode !== 'present') setMode('present'); }
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (b) {
+      const a = b.dataset.act;
+      if (a === 'overview' || a === 'review') setMode(mode === a ? 'present' : a);
+      else if (a === 'presenter') openPresenter(); else if (a === 'print') doPrint();
+      else if (a === 'help') $('#help').classList.toggle('show'); else if (a === 'next') next(); else if (a === 'prev') prev();
+      return;
+    }
+    if (e.target.id === 'p-timer') { t0 = Date.now(); tick(); return; }
+    if (e.target.id === 'help') $('#help').classList.remove('show');
+    if (mode === 'overview') { const s = e.target.closest('.slide'); if (s) { show(slides.indexOf(s), { silent: false }); setMode('present'); } }
+  });
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', () => { if (isPresenter) return; const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n - 1 !== cur) show(n - 1); });
+
+  /* ---- 启动 ---- */
+  collect();
+  const h = parseInt((location.hash || '').slice(1), 10);
+  cur = isNaN(h) ? 0 : clamp(h - 1);
+  if (isPresenter) { setMode('presenter'); if (window.opener) { peer = window.opener; send({ type: 'hello' }); } }
+  else setMode('present');
+})();
+/* @shell-js-end */
+</script>
+</body>
+</html>

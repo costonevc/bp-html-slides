@@ -1,0 +1,64 @@
+{
+  // 复制到工作区 .vscode/html.code-snippets（或用户级 snippets）
+  "Slide page": {
+    "scope": "html",
+    "prefix": "slide",
+    "description": "一页 slide（标题 + 内容区 + 页脚 + 讲稿）",
+    "body": [
+      "<section class=\"slide\">",
+      "  <div class=\"slide-header\"><h2>${1:一句论点，只占一行}</h2><span class=\"kicker\">${2:章节 · 小标}</span></div>",
+      "  <div class=\"rule\"></div>",
+      "  <div class=\"content${3| , dense, denser|}\">",
+      "    $0",
+      "  </div>",
+      "  <div class=\"slide-footer\"><span>${4:页脚文字}</span><span class=\"pg\"></span></div>",
+      "  <aside class=\"notes\">",
+      "    <p>${5:这页要讲的第一句话。}</p>",
+      "  </aside>",
+      "</section>"
+    ]
+  },
+  "Slide divider": {
+    "scope": "html",
+    "prefix": "divider",
+    "description": "章节页",
+    "body": [
+      "<section class=\"slide divider\">",
+      "  <div class=\"num\">${1:01}</div>",
+      "  <div class=\"name\">${2:章节名}</div>",
+      "  <aside class=\"notes\"><p>${3:过渡串词}</p></aside>",
+      "</section>"
+    ]
+  },
+  "Speaker notes": {
+    "scope": "html",
+    "prefix": "notes",
+    "description": "讲稿块",
+    "body": ["<aside class=\"notes\">", "  <p>$0</p>", "</aside>"]
+  },
+  "Two columns": {
+    "scope": "html",
+    "prefix": "grid2",
+    "description": "两栏",
+    "body": ["<div class=\"grid-2\">", "  <div>$1</div>", "  <div>$2</div>", "</div>"]
+  },
+  "Data table": {
+    "scope": "html",
+    "prefix": "table",
+    "description": "数据表（数字列加 class=num）",
+    "body": [
+      "<table class=\"table\">",
+      "  <thead><tr><th>${1:维度}</th><th>${2:列 A}</th><th>${3:列 B}</th></tr></thead>",
+      "  <tbody>",
+      "    <tr><td>${4:行}</td><td class=\"num\">$5</td><td class=\"num\">$6</td></tr>",
+      "  </tbody>",
+      "</table>"
+    ]
+  },
+  "Callout": {
+    "scope": "html",
+    "prefix": "callout",
+    "description": "判断 / 提示框",
+    "body": ["<div class=\"callout\"><span class=\"label\">${1:判断}</span>$0</div>"]
+  }
+}

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-deck="eval-overflow-2026-12">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>示例公司 · 投资分析报告（待修版）</title>
+<style>
+/* =====================================================================
+   HTML slides starter · 单文件、零依赖、可直接双击打开
+   ---------------------------------------------------------------------
+   结构：每页一个 <section class="slide">；讲稿写在该页内部的 <aside class="notes">
+   模式：present  放映（默认，等比缩放到整个窗口）
+         overview 总览（O）
+         review   审阅/编辑（E，纵向排列、显示讲稿、标出溢出）
+         presenter 演讲者窗口（S，独立窗口：当前页 + 下一页 + 讲稿 + 计时）
+   打印：Ctrl/Cmd+P 直接导出 PDF（每页一张，16:9，讲稿不进 PDF）
+   分区：A 主题变量 → B 页面与组件 → C 外壳（模式与打印，不要改）→ D 脚本
+   换品牌：只改 A 段；加组件：只在 B 段追加；C/D 段保持原样
+   ===================================================================== */
+
+/* ---------- A. 主题变量（换品牌只改这里） ---------- */
+:root {
+  --paper: #ffffff;           /* 页面底色 */
+  --ink: #1b1b1b;             /* 正文 */
+  --muted: #6b6b6b;           /* 次要文字、页脚 */
+  --line: #d9d9d9;            /* 分隔线、表格线 */
+  --accent: #2f5d8a;          /* 主色：标题条、强调（换成你们的品牌色） */
+  --accent-soft: #e8eff6;     /* 主色浅底 */
+  --warn-bg: #fff6e0; --warn: #8a5a00;
+  --font-body: -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-num: "Helvetica Neue", Arial, sans-serif;   /* 数字用等宽度量更整齐 */
+}
+
+/* ---------- B. 页面与组件 ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); color: var(--ink); }
+
+/* 页面画布：固定 1280×720 逻辑像素，所有版式都按这个尺寸写 */
+.slide {
+  width: 1280px; height: 720px;
+  position: relative; overflow: hidden;      /* 超出即裁切——审阅模式会标出来 */
+  background: var(--paper);
+  display: flex; flex-direction: column;
+  padding: 40px 60px 48px;
+}
+
+.slide-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; }
+.slide-header h2 { font-size: 30px; font-weight: 700; line-height: 1.3; letter-spacing: .3px; }
+.slide-header .kicker { font-size: 13px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.rule { height: 3px; background: var(--accent); margin: 6px 0 18px; }
+.content { flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.6; }
+.content.dense { font-size: 15px; line-height: 1.5; }      /* 密度档位：按页加 class，不用 JS 自动缩放 */
+.content.denser { font-size: 13.5px; line-height: 1.45; }
+.slide-footer {
+  position: absolute; left: 60px; right: 60px; bottom: 16px;
+  display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+}
+.slide-footer .pg::before { content: counter(slide); }      /* 页码 = CSS 计数器 */
+
+/* 封面 / 章节页 */
+.slide.cover, .slide.divider { justify-content: center; }
+.cover h1 { font-size: 56px; font-weight: 800; line-height: 1.3; margin-bottom: 20px; }
+.cover .sub { font-size: 22px; color: var(--muted); line-height: 1.8; }
+.divider .num { font-size: 72px; font-weight: 800; color: var(--accent); font-family: var(--font-num); }
+.divider .name { font-size: 40px; font-weight: 700; margin-top: 4px; }
+
+/* 常用组件 */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.points { list-style: none; }
+.points > li { padding-left: 22px; position: relative; margin-bottom: 12px; }
+.points > li::before { content: ""; position: absolute; left: 0; top: .62em; width: 10px; height: 10px; background: var(--accent); }
+.points b { font-weight: 700; }
+.callout { background: var(--accent-soft); border-left: 5px solid var(--accent); padding: 12px 16px; margin-top: 14px; font-size: 15.5px; line-height: 1.6; }
+.callout .label { font-weight: 700; color: var(--accent); margin-right: 6px; }
+.warn { background: var(--warn-bg); border-left: 5px solid var(--warn); padding: 12px 16px; font-size: 15px; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { background: var(--accent); color: #fff; padding: 8px 12px; text-align: left; font-weight: 600; }
+.table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table tbody tr:nth-child(even) { background: #f6f7f9; }
+.table .num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.stat { text-align: center; padding: 16px 8px; background: #f6f7f9; border-top: 3px solid var(--accent); }
+.stat .v { font-size: 34px; font-weight: 800; color: var(--accent); font-family: var(--font-num); }
+.stat .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.bars { display: grid; gap: 8px; margin-top: 8px; }
+.bar { display: grid; grid-template-columns: 120px 1fr 70px; align-items: center; gap: 10px; font-size: 14px; }
+.bar .track { display: block; height: 18px; background: #eee; }     /* 必须是块级：行内元素的宽高不生效 */
+.bar .fill { display: block; height: 100%; background: var(--accent); }
+.bar .val { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+kbd { font: 13px/1 ui-monospace, Menlo, Consolas, monospace; background: #f1f1f1; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 2px 7px; }
+.small { font-size: 13px; color: var(--muted); }
+
+/* ---------- C. 外壳：模式、HUD、演讲者窗口、打印（不要改） ---------- */
+/* @shell-css-start  —— 此段与 D 段脚本、HUD 骨架一起构成「外壳」，可整体移植到任何 deck */
+.slide { counter-increment: slide; }          /* 页码自动：页脚 .pg 用 counter(slide) */
+.slide[hidden] { display: none !important; }  /* 加 hidden 属性即隐藏整页（放映与 PDF 都跳过，页码不计） */
+aside.notes { display: none; }                /* 讲稿永远不在放映画面出现 */
+html, body { height: 100%; }
+body { background: #121212; overflow: hidden; }
+.deck {
+  position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+  transform: translate(-50%, -50%) scale(var(--k, 1)); transform-origin: center center;
+  background: var(--paper); box-shadow: 0 0 60px rgba(0,0,0,.5);
+}
+/* 未执行脚本（或脚本失败）时：退化为纵向排列，内容至少可读 */
+body:not([data-mode]) { overflow: auto; }
+body:not([data-mode]) .deck { position: static; transform: none; width: 1280px; height: auto; margin: 0 auto; }
+body:not([data-mode]) .slide { margin: 24px auto; }
+
+/* 放映 / 演讲者：同一时刻只显示当前页。
+   非当前页用 visibility:hidden 而不是 display:none —— display:none 的元素不参与 CSS 计数器，页码会全变成 1 */
+body:is([data-mode=present], [data-mode=presenter]) .deck .slide { position: absolute; inset: 0; visibility: hidden; }
+body:is([data-mode=present], [data-mode=presenter]) .deck .slide.active { visibility: visible; }
+
+/* 总览：缩略图平铺，点击跳转 */
+body[data-mode=overview] { overflow: auto; }
+body[data-mode=overview] .deck {
+  position: static; transform: none; width: auto; height: auto; background: none; box-shadow: none;
+  display: flex; flex-wrap: wrap; gap: 20px; padding: 64px 28px 40px; justify-content: center;
+}
+body[data-mode=overview] .deck .slide { zoom: .25; cursor: pointer; outline: 8px solid #444; }
+body[data-mode=overview] .deck .slide:hover { outline-color: #888; }
+body[data-mode=overview] .deck .slide.active { outline-color: var(--accent); }
+body[data-mode=overview] .deck .slide::after {
+  content: counter(slide); position: absolute; right: 0; bottom: 0; z-index: 9;
+  background: rgba(0,0,0,.72); color: #fff; font: 40px/1.4 var(--font-num); padding: 0 20px;
+}
+
+/* 审阅：纵向排列，页面下方显示该页讲稿；可开启编辑 */
+body[data-mode=review] { overflow: auto; background: #2a2a2a; }
+body[data-mode=review] .deck { position: static; transform: none; width: 1280px; height: auto; margin: 0 auto; padding: 60px 0 40px; background: none; box-shadow: none; }
+body[data-mode=review] .deck .slide { margin: 0 auto; box-shadow: 0 2px 16px rgba(0,0,0,.45); }
+body[data-mode=review] .deck .slide.active { outline: 3px solid var(--accent); }
+body[data-mode=review] .deck > aside.notes {
+  display: block; width: 1280px; margin: 0 auto 32px; padding: 14px 22px;
+  background: #f4efe3; color: #333; font-size: 15px; line-height: 1.75; border-left: 5px solid var(--accent);
+}
+body[data-mode=review] .deck > aside.notes:empty::before { content: "（本页无讲稿）"; color: #999; }
+body[data-mode=review] .deck > .slide + .slide { margin-top: 32px; }      /* 无讲稿的页之间也留出间距 */
+body[data-mode=review] .deck > aside.notes::before { content: "讲稿"; display: block; font-size: 11px; letter-spacing: 2px; color: var(--accent); margin-bottom: 4px; }
+body.editing .deck .slide, body.editing .deck > aside.notes { outline: 2px dashed #e0a040; }
+.badge { position: absolute; top: 8px; right: 8px; z-index: 9; background: #c0392b; color: #fff; font: 600 13px/1.6 var(--font-body); padding: 2px 10px; border-radius: 4px; pointer-events: none; }
+
+/* HUD：右上角小按钮，淡显 */
+#hud { position: fixed; right: 14px; top: 12px; z-index: 50; display: flex; gap: 8px; opacity: .4; transition: opacity .25s; }
+#hud:hover { opacity: 1; }
+#hud button, .pbtn {
+  background: rgba(255,255,255,.08); color: #ddd; border: 1px solid rgba(255,255,255,.2); border-radius: 6px;
+  padding: 5px 11px; font: 12px var(--font-body); cursor: pointer;
+}
+#hud button:hover, .pbtn:hover { background: rgba(255,255,255,.2); color: #fff; }
+#hud button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--accent); z-index: 50; transition: width .25s; }
+#pageind { position: fixed; left: 14px; bottom: 10px; z-index: 50; font: 12px var(--font-num); color: #888; }
+#toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 90; background: #222; color: #fff; padding: 8px 16px; border-radius: 6px; font: 14px var(--font-body); display: none; }
+#toast.show { display: block; }
+#help { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.8); display: none; align-items: center; justify-content: center; }
+#help.show { display: flex; }
+#help .card { background: #1e1e1e; color: #eee; border: 1px solid #333; border-radius: 12px; padding: 28px 36px; max-width: 620px; font: 15px/2.1 var(--font-body); }
+#help h3 { font-size: 18px; margin-bottom: 10px; }
+#help kbd { background: #333; color: #fff; border-color: #555; }
+body[data-mode=presenter] #hud, body[data-mode=presenter] #progress, body[data-mode=presenter] #pageind { display: none; }
+
+/* 演讲者窗口：左 = 当前页（实时）；右 = 下一页 + 计时 + 讲稿 */
+#presenter { display: none; }
+body[data-mode=presenter] { background: #161616; color: #eee; }
+body[data-mode=presenter] #presenter {
+  display: grid; position: fixed; inset: 0; grid-template-columns: 1fr 400px; grid-template-rows: 1fr auto;
+  gap: 12px; padding: 12px; font-family: var(--font-body);
+}
+#p-cur { position: relative; background: #000; border-radius: 6px; overflow: hidden; }
+body[data-mode=presenter] .deck { box-shadow: none; }      /* 舞台本体挂在 #p-cur 内，由脚本缩放 */
+#p-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#p-next { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; flex: none; }
+#p-next .slide { zoom: var(--kn, .3); position: relative; display: flex; visibility: visible; counter-increment: none; }
+#p-next .pg::before { content: attr(data-pg); }      /* 预览副本不参与计数，页码由脚本写入 */
+#p-next .p-end { color: #777; font-size: 14px; padding: 20px; }
+#p-next-label { position: absolute; left: 8px; top: 6px; z-index: 5; font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 8px; border-radius: 8px; }
+#p-time { display: flex; align-items: baseline; gap: 16px; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+#p-timer { font-size: 34px; font-weight: 700; cursor: pointer; }
+#p-clock { font-size: 18px; color: #aaa; margin-left: auto; }
+#p-notes { flex: 1; min-height: 0; overflow-y: auto; background: #0f0f0f; border: 1px solid #333; border-radius: 8px; padding: 16px 20px; font-size: 19px; line-height: 1.8; color: #f2f2f2; }
+#p-notes p { margin-bottom: 10px; }
+#p-notes:empty::before { content: "（本页无讲稿）"; color: #666; }
+#p-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #bbb; }
+#p-pos { font: 700 20px var(--font-num); color: #fff; }
+#p-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#p-status { font-size: 12px; color: #7ed07e; }
+#p-status.off { color: #e06060; }
+
+/* 打印：还原为纵向流，每页一张；只加覆盖层，不删任何 CSS */
+@media print {
+  @page { size: 338.667mm 190.5mm; margin: 0; }   /* = 1280×720 px @96dpi，与画布严格一致 */
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .deck { position: static !important; transform: none !important; width: 1280px; height: auto; margin: 0; padding: 0; box-shadow: none; display: block; }
+  .deck .slide { display: flex !important; visibility: visible !important; position: relative !important; inset: auto !important; margin: 0 !important; box-shadow: none; outline: none; zoom: 1; break-after: page; page-break-after: always; }
+  .deck .slide[hidden] { display: none !important; }
+  .deck .slide::after { display: none; }
+  aside.notes, #hud, #progress, #pageind, #help, #toast, #presenter, .badge, [data-rt] { display: none !important; }
+  * { animation: none !important; transition: none !important; }
+}
+/* @shell-css-end */
+</style>
+</head>
+<body>
+
+<!-- @shell-dom-start -->
+<div id="hud">
+  <button data-act="overview" title="总览 (O)">总览</button>
+  <button data-act="presenter" title="演讲者窗口 (S)">演讲者</button>
+  <button data-act="review" title="审阅 / 编辑 (E)">审阅</button>
+  <button data-act="print" title="导出 PDF (Ctrl/Cmd+P)">PDF</button>
+  <button data-act="help" title="快捷键 (?)">?</button>
+</div>
+<div id="progress"></div>
+<div id="pageind"></div>
+<div id="toast"></div>
+<div id="help"><div class="card">
+  <h3>快捷键</h3>
+  <div><kbd>→</kbd> <kbd>空格</kbd> <kbd>PgDn</kbd> 下一页 &nbsp; <kbd>←</kbd> <kbd>PgUp</kbd> 上一页 &nbsp; <kbd>Home</kbd>/<kbd>End</kbd> 首页/末页</div>
+  <div>数字 + <kbd>Enter</kbd> 跳页 &nbsp; <kbd>O</kbd> 总览 &nbsp; <kbd>F</kbd> 全屏 &nbsp; <kbd>S</kbd> 演讲者窗口</div>
+  <div><kbd>E</kbd> 审阅模式（纵向排列 + 讲稿 + 溢出提示） &nbsp; <kbd>Ctrl/⌘+E</kbd> 开/关编辑 &nbsp; <kbd>Ctrl/⌘+S</kbd> 下载修改后的 HTML</div>
+  <div><kbd>Ctrl/⌘+P</kbd> 导出 PDF（选「另存为 PDF」，不勾页眉页脚） &nbsp; <kbd>Esc</kbd> 返回放映</div>
+  <div class="small" style="color:#999">投屏 / 会议共享：共享「放映窗口」，演讲者窗口留在自己屏幕上。</div>
+</div></div>
+
+<!-- 演讲者窗口的骨架：放映窗口里始终隐藏 -->
+<div id="presenter">
+  <div id="p-cur"></div>
+  <div id="p-side">
+    <div id="p-next"><span id="p-next-label">下一页</span></div>
+    <div id="p-time"><span id="p-timer" title="点击归零">00:00</span><span id="p-clock"></span></div>
+    <div id="p-notes"></div>
+  </div>
+  <div id="p-bar">
+    <button class="pbtn" data-act="prev">◀</button>
+    <button class="pbtn" data-act="next">▶</button>
+    <span id="p-pos"></span><span id="p-title"></span><span id="p-status" class="off">未连接放映窗口</span>
+  </div>
+</div>
+
+<!-- @shell-dom-end -->
+
+<!-- ======================= 正文从这里开始：每页一个 section ======================= -->
+<div class="deck">
+<section class="slide cover">
+  <h1>示例公司<br>投资分析报告</h1>
+  <div class="sub">示例基金 · 投资决策委员会<br>2026 年 12 月</div>
+  <aside class="notes">
+    <p>开场。</p>
+  </aside>
+</section>
+
+<section class="slide divider">
+  <div class="num">01</div>
+  <div class="name">项目概要</div>
+  <aside class="notes">
+    <p>过渡。</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <div class="slide-header"><h2>示例公司是细分赛道收入第二、增速第一的玩家，本轮估值隐含两年三倍收入</h2><span class="kicker">01 · 项目概要</span></div>
+  <div class="rule"></div>
+  <div class="content">
+<table class="table"><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody><tr><td>公司简介</td><td>示例公司成立于 2023 年，做某类设备的核心模块；创始人出身头部厂商，团队 48 人，研发占 60%，已进入三家头部客户的供应体系。</td></tr><tr><td>业绩与预期</td><td>2025 年收入 4,200 万元（审计），2026 年 1〜10 月 6,800 万元（管理层）；管理层预测 2027 年 1.8 亿元，项目组调整口径 1.2 亿元。</td></tr><tr><td>交易概要</td><td>本轮投前估值 6 亿元，融资 1.2 亿元；项目组建议投资 3,000 万元，占投后 4.2%，与两家市场化机构同轮进入。</td></tr><tr><td>融资概况</td><td>累计融资 5,500 万元；上轮投后 2.4 亿元（2025 年 3 月），本轮较上轮投后 2.5 倍，期间收入增长约 3 倍。</td></tr><tr><td>团队</td><td>创始人曾任头部厂商该品类研发负责人 9 年；联合创始人负责销售，带来前两家头部客户；核心团队 6 人均来自同一体系。</td></tr><tr><td>产品</td><td>两代核心模块在售，第三代已发布未售；单位 BOM 较上一代下降 18%，售价持平，单位毛利提升。</td></tr><tr><td>客户</td><td>三家头部客户中两家已进入批量采购前的测试阶段，第三家送样通过、采购框架尚未签署。</td></tr></tbody></table><div class="grid-3" style="margin-top:14px"><div><div class="stat"><div class="v">6.0 亿元</div><div class="k">本轮投前估值</div></div></div><div><div class="stat"><div class="v">3,000 万元</div><div class="k">项目组建议投资额</div></div></div><div><div class="stat"><div class="v">4.2%</div><div class="k">投后持股比例</div></div></div></div><div class="callout"><span class="label">项目组判断</span>这笔投资押的是「客户从测试采购转为批量复购」在 2027 年发生。估值不便宜但在可比区间之内，建议批准，前提是补齐第三家客户的框架协议。</div><div class="callout"><span class="label">投资人观点</span>赛道属于「先有客户再有产能」的硬件品类，看重订单可见度高于技术指标；本项目符合这一框架。</div>
+  </div>
+  <div class="slide-footer"><span>示例基金 · 仅供内部使用</span><span class="pg"></span></div>
+  <aside class="notes">
+    <p>四行表逐行讲。</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <div class="slide-header"><h2>收入三年翻八倍的预测，前提是 2027 年两家客户进入批量采购</h2><span class="kicker">04 · 财务分析</span></div>
+  <div class="rule"></div>
+  <div class="content">
+<div class="grid-2"><div><svg class="chart" viewBox="0 0 540 440" width="540" height="440" style="display:block;max-width:100%;font-family:inherit"><line x1="16.0" y1="400.0" x2="524.0" y2="400.0" stroke="#9a9a9a" stroke-width="1"/><rect x="31.2" y="393.0" width="54.2" height="7.0" fill="#2f5d8a"/><text x="58.3" y="385.0" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">600</text><text x="58.3" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2023</text><rect x="115.9" y="379.1" width="54.2" height="20.9" fill="#2f5d8a"/><text x="143.0" y="371.1" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">1,800</text><text x="143.0" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2024</text><rect x="200.6" y="351.2" width="54.2" height="48.8" fill="#2f5d8a"/><text x="227.7" y="343.2" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">4,200</text><text x="227.7" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2025</text><rect x="285.2" y="307.0" width="54.2" height="93.0" fill="#2f5d8a"/><text x="312.3" y="299.0" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">8,000</text><text x="312.3" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2026E</text><rect x="369.9" y="190.8" width="54.2" height="209.2" fill="#2f5d8a"/><text x="397.0" y="182.8" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">18,000</text><text x="397.0" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2027E</text><rect x="454.6" y="28.0" width="54.2" height="372.0" fill="#2f5d8a"/><text x="481.7" y="20.0" font-size="13" fill="#1b1b1b" text-anchor="middle" font-weight="600">32,000</text><text x="481.7" y="422.0" font-size="13" fill="#6b6b6b" text-anchor="middle" font-weight="400">2028E</text></svg></div><div><ul class="points"><li><b>关键假设：</b>2027 年两家头部客户从测试采购转为批量采购。</li><li><b>项目组调整：</b>按签约进度把 2027 年收入下调至 1.2 亿元。</li><li><b>敏感性：</b>完成率 60% 且 8× PS 时 IRR 约 12%；完成率 100% 且 10× PS 时约 38%。</li></ul><div class="callout"><span class="label">项目组判断</span>预测的分歧点只有一个：批量采购是否在 2027 年发生。</div></div></div>
+  </div>
+  <div class="slide-footer"><span>示例基金 · 仅供内部使用</span><span class="pg"></span></div>
+  <aside class="notes">
+    <p>图只讲拐点。</p>
+  </aside>
+</section>
+
+<section class="slide">
+  <div class="slide-header"><h2>核心风险：每条都回答「什么情况下这笔投资会失败」</h2><span class="kicker">06 · 风险提示</span></div>
+  <div class="rule"></div>
+  <div class="content">
+<div class="grid-4"><div><div class="warn"><b>风险一：单一客户依赖。</b><br><b>事实依据：</b>前两大客户占 2026 年收入 71%。<br><b>影响路径：</b>任一客户转单，2027 年收入预测下调 40% 以上。<br><b>缓释因素：</b>第三家客户送样已通过；条款上争取业绩对赌安排。<br><b>监控指标：</b>每季度跟踪前五大客户的订单与回款。</div></div><div><div class="warn"><b>风险二：核心器件进口依赖。</b><br><b>事实依据：</b>关键芯片来自单一海外供应商。<br><b>影响路径：</b>断供导致交付延迟 6 个月以上，毛利率下降 8〜10 个百分点。<br><b>缓释因素：</b>国产替代方案已完成验证，计划 2027 年完成切换。<br><b>监控指标：</b>每季核对安全库存与替代方案进度。</div></div><div><div class="warn"><b>风险三：产能爬坡慢于订单。</b><br><b>事实依据：</b>现有产线月产 300 台，2027 年订单需月产 400 台以上。<br><b>影响路径：</b>交付延迟触发客户罚款条款，并给竞对 A 留出替代窗口。<br><b>缓释因素：</b>新产线 2026 年 12 月投产，融资款中 4,000 万元用于设备。<br><b>监控指标：</b>月度产量与良率。</div></div><div><div class="warn"><b>风险四：创始人持股偏低。</b><br><b>事实依据：</b>本轮后创始人与 ESOP 合计 38%。<br><b>影响路径：</b>后续两轮稀释后可能失去控制权，影响团队稳定。<br><b>缓释因素：</b>一致行动协议覆盖 52% 表决权；条款争取创始人回购权。<br><b>监控指标：</b>每轮融资后复核表决权结构与一致行动协议。</div></div></div><div class="warn"><b>未决问题</b>　① 第三家客户的采购框架尚未签署；② 2026 年审计报告未出；③ 新产线投产时间待现场验证。批准建议以补齐 ① 为前提。</div><div class="callout"><span class="label">项目组判断</span>四条风险里只有第一条会让投资逻辑失效，其余三条影响的是节奏与估值。</div>
+  </div>
+  <div class="slide-footer"><span>示例基金 · 仅供内部使用</span><span class="pg"></span></div>
+  <aside class="notes">
+    <p>风险页讲四要素。</p>
+  </aside>
+</section>
+</div>
+<!-- ======================= 正文到此结束 ======================= -->
+
+<script>
+/* ---------- D. 外壳脚本（不要改；要改行为请整段替换） ---------- */
+/* @shell-js-start */
+(function () {
+  'use strict';
+  const W = 1280, H = 720;
+  const ID = document.documentElement.dataset.deck || document.title || 'deck';
+  const body = document.body, deck = document.querySelector('.deck');
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const isPresenter = location.hash === '#presenter';
+  let slides = [], cur = 0, mode = '', typed = '', peer = null, bc = null, editing = false, dirty = false;
+
+  function collect() { slides = $$('.deck > .slide').filter(s => !s.hidden); }
+  const clamp = n => Math.max(0, Math.min(slides.length - 1, n | 0));
+  const titleOf = s => (($('h2', s) || $('h1', s) || $('.name', s) || { textContent: '' }).textContent).trim();
+  const notesOf = s => { const a = s.nextElementSibling && s.nextElementSibling.matches('aside.notes') ? s.nextElementSibling : $(':scope > aside.notes', s); return a ? a.innerHTML : ''; };
+
+  /* ---- 讲稿在审阅模式移到页外显示，其余模式移回页内（移动而非复制，保证保存时结构不变） ---- */
+  function notesOut() { $$('.deck > .slide').forEach(s => { const a = $(':scope > aside.notes', s); if (a) { a._ref = a.nextSibling; s.after(a); } }); }
+  function notesIn() { $$('.deck > aside.notes').forEach(a => { const s = a.previousElementSibling; if (s && s.classList.contains('slide')) s.insertBefore(a, a._ref && a._ref.parentNode === s ? a._ref : null); }); }
+
+  /* ---- 缩放：放映按窗口，演讲者按左侧面板 ---- */
+  function fit() {
+    const box = mode === 'presenter' ? $('#p-cur') : { clientWidth: innerWidth, clientHeight: innerHeight };
+    deck.style.setProperty('--k', Math.min(box.clientWidth / W, box.clientHeight / H));
+    const nx = $('#p-next'); if (nx) nx.style.setProperty('--kn', nx.clientWidth / W);
+  }
+
+  function setMode(m) {
+    if (editing) setEdit(false);
+    if (m === 'review') notesOut(); else notesIn();
+    mode = m; body.dataset.mode = m;
+    $$('#hud button').forEach(b => b.classList.toggle('on', b.dataset.act === m));
+    if (m === 'presenter') $('#p-cur').appendChild(deck);
+    fit(); show(cur, { silent: true, scroll: true });
+    if (m === 'review') probe();
+    if (m !== 'review') $$('.badge[data-rt]').forEach(b => b.remove());
+  }
+
+  function show(n, o) {
+    o = o || {};
+    cur = clamp(n);
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    $('#progress').style.width = (slides.length > 1 ? cur / (slides.length - 1) * 100 : 100) + '%';
+    $('#pageind').textContent = (cur + 1) + ' / ' + slides.length;
+    if (!isPresenter && history.replaceState) history.replaceState(null, '', '#' + (cur + 1));
+    if ((mode === 'review' || mode === 'overview') && o.scroll !== false) slides[cur].scrollIntoView({ block: 'center', behavior: o.smooth ? 'smooth' : 'auto' });
+    if (mode === 'presenter') renderPresenter();
+    if (!o.silent) send({ type: 'goto', i: cur });
+  }
+  const next = () => show(cur + 1, { smooth: true }), prev = () => show(cur - 1, { smooth: true });
+
+  /* ---- 双窗口同步：postMessage（file:// 也可用）+ BroadcastChannel（http 同源时额外可用） ---- */
+  try { bc = new BroadcastChannel('deck:' + ID); bc.onmessage = e => onMsg(e.data, null); } catch (e) {}
+  function send(msg) {
+    msg.ch = ID; msg.from = isPresenter ? 'presenter' : 'display';
+    try { if (peer && !peer.closed) peer.postMessage(msg, '*'); } catch (e) {}
+    try { if (bc) bc.postMessage(msg); } catch (e) {}
+  }
+  function onMsg(m, src) {
+    if (!m || m.ch !== ID || m.from === (isPresenter ? 'presenter' : 'display')) return;
+    if (src && src !== window) peer = src;
+    if (m.type === 'hello') { setStatus(true); send({ type: 'goto', i: cur }); }
+    else if (m.type === 'goto') { setStatus(true); if (m.i !== cur) show(m.i, { silent: true, smooth: true }); else if (mode === 'presenter') renderPresenter(); }
+    else if (m.type === 'bye') setStatus(false);
+  }
+  window.addEventListener('message', e => onMsg(e.data, e.source));
+  window.addEventListener('beforeunload', () => send({ type: 'bye' }));
+  function setStatus(on) { const s = $('#p-status'); if (!s) return; s.textContent = on ? '已连接放映窗口' : '未连接放映窗口'; s.classList.toggle('off', !on); }
+
+  function openPresenter() {
+    if (isPresenter) return;
+    const url = location.href.split('#')[0] + '#presenter';
+    const w = window.open(url, 'presenter-' + ID, 'popup=yes,width=1240,height=760');
+    if (!w) { toast('浏览器拦截了弹窗：请允许本页面打开弹出窗口后再按 S'); return; }
+    peer = w;
+    toast('演讲者窗口已打开；会议里只共享本窗口');
+  }
+
+  /* ---- 演讲者窗口内容 ---- */
+  let t0 = Date.now();
+  function renderPresenter() {
+    const nxt = slides[cur + 1], box = $('#p-next');
+    $$(':scope > .slide, :scope > .p-end', box).forEach(e => e.remove());
+    if (nxt) {
+      const c = nxt.cloneNode(true);
+      c.classList.remove('active'); c.removeAttribute('hidden');
+      $$('[id]', c).forEach(e => e.removeAttribute('id'));
+      $$('aside.notes', c).forEach(e => e.remove());
+      $$('video, audio', c).forEach(v => { v.removeAttribute('autoplay'); v.muted = true; });
+      $$('.pg', c).forEach(e => e.dataset.pg = String(cur + 2));
+      box.appendChild(c);
+    } else { const d = document.createElement('div'); d.className = 'p-end'; d.textContent = '— 已是最后一页 —'; box.appendChild(d); }
+    $('#p-notes').innerHTML = notesOf(slides[cur]);
+    $('#p-pos').textContent = (cur + 1) + ' / ' + slides.length;
+    $('#p-title').textContent = titleOf(slides[cur]) + (nxt ? '　→ 下一页：' + titleOf(nxt) : '');
+  }
+  function tick() {
+    if (mode !== 'presenter') return;
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $('#p-timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    $('#p-clock').textContent = new Date().toTimeString().slice(0, 5);
+  }
+  setInterval(tick, 500);
+
+  /* ---- 审阅模式探针：溢出 / 标题行数 / 缺讲稿（只做提示，不改版面） ---- */
+  function probe() {
+    $$('.badge[data-rt]').forEach(b => b.remove());
+    slides.forEach((s, i) => {
+      const c = $('.content', s) || s, msgs = [];
+      const oy = c.scrollHeight - c.clientHeight, ox = s.scrollWidth - s.clientWidth;
+      if (oy > 0) msgs.push('纵向溢出 ' + oy + 'px');
+      if (ox > 0) msgs.push('横向溢出 ' + ox + 'px');
+      const h2 = $('h2', s);
+      if (h2) { const lh = parseFloat(getComputedStyle(h2).lineHeight) || parseFloat(getComputedStyle(h2).fontSize) * 1.3; const lines = Math.round(h2.getBoundingClientRect().height / lh); if (lines > 1) msgs.push('标题 ' + lines + ' 行'); }
+      if (!notesOf(s).trim()) msgs.push('无讲稿');
+      if (msgs.length) { const b = document.createElement('div'); b.className = 'badge'; b.dataset.rt = '1'; b.textContent = '第 ' + (i + 1) + ' 页 · ' + msgs.join(' · '); s.appendChild(b); }
+    });
+  }
+  window.deckProbe = function () {       /* 供自动化检查脚本调用 */
+    const was = mode; if (mode !== 'review') setMode('review');
+    const out = slides.map((s, i) => { const c = $('.content', s) || s; return { page: i + 1, title: titleOf(s), overflowY: c.scrollHeight - c.clientHeight, overflowX: s.scrollWidth - s.clientWidth, hasNotes: !!notesOf(s).trim() }; });
+    if (was !== 'review') setMode(was || 'present');
+    return out;
+  };
+
+  /* ---- 编辑与保存：保存前移除一切运行时产物，得到与源文件同构的 HTML ---- */
+  function setEdit(on) {
+    if (on && mode !== 'review') setMode('review');
+    editing = on; body.classList.toggle('editing', on);
+    deck.contentEditable = on ? 'true' : 'false';
+    if (!on) deck.removeAttribute('contenteditable');
+    toast(on ? '编辑已开启：直接点文字修改，Ctrl/⌘+S 下载' : '编辑已关闭');
+  }
+  function cleanHTML() {
+    notesIn();
+    const root = document.documentElement.cloneNode(true);
+    $$('[data-rt]', root).forEach(e => e.remove());
+    const b = $('body', root); b.removeAttribute('data-mode'); b.classList.remove('editing'); if (!b.getAttribute('class')) b.removeAttribute('class');
+    const d = $('.deck', root); d.removeAttribute('style'); d.removeAttribute('contenteditable');
+    $$('.slide', root).forEach(s => { s.classList.remove('active'); if (!s.getAttribute('class')) s.removeAttribute('class'); });
+    const nx = $('#p-next', root); if (nx) $$(':scope > .slide, :scope > .p-end', nx).forEach(e => e.remove());
+    ['#p-notes', '#p-pos', '#p-title', '#p-timer', '#p-clock', '#pageind'].forEach(sel => { const e = $(sel, root); if (e) e.innerHTML = sel === '#p-timer' ? '00:00' : ''; });
+    const pr = $('#progress', root); if (pr) pr.removeAttribute('style');
+    if (nx) nx.removeAttribute('style');
+    const ps = $('#p-status', root); if (ps) { ps.textContent = '未连接放映窗口'; ps.className = 'off'; }
+    const pc = $('#p-cur', root), dk = $('.deck', root); if (pc && dk && pc.contains(dk)) { pc.parentNode.parentNode.insertBefore(dk, $('script', root)); pc.innerHTML = ''; }
+    $('#help', root).classList.remove('show'); $('#toast', root).className = ''; $('#toast', root).textContent = '';
+    $$('#hud button', root).forEach(x => x.classList.remove('on'));
+    $$('[class=""]', root).forEach(x => x.removeAttribute('class'));
+    if (mode === 'review') notesOut();
+    return '<!DOCTYPE html>\n' + root.outerHTML + '\n';
+  }
+  function save() {
+    const html = cleanHTML();
+    const name = decodeURIComponent((location.pathname.split('/').pop() || 'slides.html'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    dirty = false; toast('已下载 ' + name + '：用它覆盖原文件即可');
+  }
+  deck.addEventListener('input', () => { dirty = true; });
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---- 其它 ---- */
+  let toastT; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+  function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+  function doPrint() { const was = mode; if (mode !== 'present') setMode('present'); setTimeout(() => { window.print(); if (was !== mode) setMode(was); }, 60); }
+
+  document.addEventListener('keydown', e => {
+    const t = e.target, k = e.key, meta = e.metaKey || e.ctrlKey;
+    if (meta && !e.altKey && !e.shiftKey && (k === 'e' || k === 'E')) { e.preventDefault(); setEdit(!editing); return; }
+    if (meta && !e.altKey && (k === 's' || k === 'S') && editing) { e.preventDefault(); save(); return; }
+    if (editing || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (meta || e.altKey) return;
+    if (/^[0-9]$/.test(k)) { typed += k; return; }
+    if (k === 'Enter') { if (typed) { show(parseInt(typed, 10) - 1); typed = ''; } return; }
+    typed = '';
+    const inStack = mode === 'review';
+    if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !inStack) || (k === 'ArrowDown' && !inStack)) { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || (k === 'ArrowUp' && !inStack)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') { e.preventDefault(); show(0); }
+    else if (k === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (k === 'o' || k === 'O') { if (!isPresenter) setMode(mode === 'overview' ? 'present' : 'overview'); }
+    else if (k === 'e' || k === 'E') { if (!isPresenter) setMode(mode === 'review' ? 'present' : 'review'); }
+    else if (k === 's' || k === 'S') { openPresenter(); }
+    else if (k === 'f' || k === 'F') { toggleFull(); }
+    else if (k === '?' || k === '/') { $('#help').classList.toggle('show'); }
+    else if (k === 'Escape') { if ($('#help').classList.contains('show')) $('#help').classList.remove('show'); else if (!isPresenter && mode !== 'present') setMode('present'); }
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (b) {
+      const a = b.dataset.act;
+      if (a === 'overview' || a === 'review') setMode(mode === a ? 'present' : a);
+      else if (a === 'presenter') openPresenter(); else if (a === 'print') doPrint();
+      else if (a === 'help') $('#help').classList.toggle('show'); else if (a === 'next') next(); else if (a === 'prev') prev();
+      return;
+    }
+    if (e.target.id === 'p-timer') { t0 = Date.now(); tick(); return; }
+    if (e.target.id === 'help') $('#help').classList.remove('show');
+    if (mode === 'overview') { const s = e.target.closest('.slide'); if (s) { show(slides.indexOf(s), { silent: false }); setMode('present'); } }
+  });
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', () => { if (isPresenter) return; const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n - 1 !== cur) show(n - 1); });
+
+  /* ---- 启动 ---- */
+  collect();
+  const h = parseInt((location.hash || '').slice(1), 10);
+  cur = isNaN(h) ? 0 : clamp(h - 1);
+  if (isPresenter) { setMode('presenter'); if (window.opener) { peer = window.opener; send({ type: 'hello' }); } }
+  else setMode('present');
+})();
+/* @shell-js-end */
+</script>
+</body>
+</html>
+<!-- BUILD-STAMP: 589fd27ba1efa7a44dfbe5581ae73390c1e713f1 -->

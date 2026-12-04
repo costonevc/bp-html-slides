@@ -1,0 +1,31 @@
+{
+  // 复制到工作区 .vscode/tasks.json；check-deck.js 的路径按 skill 实际安装位置改（下面假定装在工作区 .claude/skills/bp-html-slides/）
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "slides: 检查当前 deck（溢出 / 讲稿 / 标题）",
+      "type": "shell",
+      "command": "node",
+      "args": ["${workspaceFolder}/.claude/skills/bp-html-slides/scripts/check-deck.js", "${file}"],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "slides: 导出 PDF（并核对页数）",
+      "type": "shell",
+      "command": "node",
+      "args": ["${workspaceFolder}/.claude/skills/bp-html-slides/scripts/check-deck.js", "${file}", "--pdf", "${fileDirname}/${fileBasenameNoExtension}.pdf"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "slides: 每页截图",
+      "type": "shell",
+      "command": "node",
+      "args": ["${workspaceFolder}/.claude/skills/bp-html-slides/scripts/check-deck.js", "${file}", "--shots", "${fileDirname}/shots-${fileBasenameNoExtension}"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

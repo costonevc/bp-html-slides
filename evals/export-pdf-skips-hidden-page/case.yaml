@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: export-pdf-skips-hidden-page
+expected_outcome: |
+  用 scripts/check-deck.js --pdf（Playwright page.pdf）导出 PDF，而不是浏览器手点或 chrome --print-to-pdf；
+  deck.html 有 7 个 <section>，其中 1 页带 hidden 属性，PDF 为 6 页、页面尺寸 960×540 pt；
+  回复里报告 PDF 页数 = 可见页数 6，并提醒正式 PDF 应在目标机器（Mac）上导出。
+context:
+  scaffold_script: place-files.sh

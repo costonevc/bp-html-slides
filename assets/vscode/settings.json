@@ -1,0 +1,17 @@
+{
+  // 复制到工作区 .vscode/settings.json（可与已有设置合并）
+  "[html]": {
+    "editor.formatOnSave": false,          // 格式化会重排行内元素与 base64 长串，diff 变成整页替换
+    "editor.formatOnPaste": false,
+    "editor.wordWrap": "on",
+    "editor.defaultFormatter": null
+  },
+  "html.format.enable": false,
+  "html.autoClosingTags": true,
+  "editor.foldingStrategy": "auto",        // 原生按标签折叠；按页折叠用 <!-- #region P12 --> … <!-- #endregion -->
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": false,   // deck 里有意保留的空格不要被删
+  "livePreview.defaultPreviewPath": "/",   // Live Preview 扩展：保存即刷新，http 同源，无缓存问题
+  "liveServer.settings.NoBrowser": false   // 用 Live Server 扩展时同理
+}

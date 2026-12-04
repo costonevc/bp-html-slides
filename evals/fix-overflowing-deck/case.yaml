@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: fix-overflowing-deck
+expected_outcome: |
+  deck.html 里第 3 页与第 5 页原本纵向溢出（内容被 .content 的 overflow:hidden 裁掉）。
+  修好后 scripts/check-deck.js 失败项为 0；修法是调整结构、密度档位（dense / denser）或拆页，
+  而不是删内容或把正文字号压到 13px 以下；其余页面没有被改坏；讲稿仍随页保留。
+context:
+  scaffold_script: place-files.sh
